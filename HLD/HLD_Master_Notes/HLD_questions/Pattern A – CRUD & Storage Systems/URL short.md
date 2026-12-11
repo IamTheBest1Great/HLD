@@ -149,7 +149,8 @@ Custom domains and detailed bot attribution.
 
 ## **6. High-Level Architecture (HLD)**
 
-<img width="1199" height="1312" alt="image" src="https://github.com/user-attachments/assets/ae5c4b0c-64c2-4042-8359-a835fcb9f6dd" />
+<img width="1199" height="1312" alt="image" src="https://github.com/user-attachments/assets/5b255bc3-2b19-4af2-9cbc-0381cf2b11ff" />
+
 
 | Component        | Responsibility                 |
 | ---------------- | ------------------------------ |
