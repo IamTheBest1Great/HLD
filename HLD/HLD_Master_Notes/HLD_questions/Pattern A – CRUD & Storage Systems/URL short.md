@@ -1,5 +1,320 @@
 # **Design URL Shortener (TinyURL) – HLD Interview Notes**
+# **URL Shortener – HLD Interview Questions (Sequential Order)**
 
+If I were interviewing you for a **High-Level System Design (HLD)** round and asked you to design a URL shortener like TinyURL or Bitly, this is the sequence in which I would expect you to explain your solution.
+
+I have organized the questions according to your uploaded notes, starting with requirement gathering and gradually moving toward production-level architecture. You should be able to explain the design independently, without waiting for the interviewer to ask every question.
+
+## **1. Problem Understanding & Scope**
+
+1. What is a URL shortener?
+2. What problem does a URL shortener solve?
+3. Can you explain its functionality with an example?
+4. What is the scope of the system we are designing?
+
+## **2. Requirement Gathering**
+
+### **Functional requirements**
+
+5. What are the core functional requirements?
+6. Should the system support custom aliases?
+7. Should short URLs support expiration?
+8. Can users update or revoke their short URLs?
+9. Should the system track click analytics?
+
+### **Non-functional requirements**
+
+10. What are the non-functional requirements?
+11. What availability and latency targets should we maintain?
+12. Is the system read-heavy or write-heavy?
+13. Where do we require strong consistency versus eventual consistency?
+14. What features are out of scope?
+
+## **3. Back-of-the-Envelope Estimation**
+
+15. What assumptions would you make about traffic and users?
+16. How many read and write requests will the system receive daily?
+17. What is the read-to-write ratio?
+18. What are the average and peak queries per second (QPS)?
+19. How much storage is required per URL record?
+20. How much storage is required for one year?
+21. How much additional storage is required for replication?
+22. What is the estimated network bandwidth requirement?
+23. How much cache memory is required?
+24. How many application servers are required to handle peak traffic?
+
+## **4. API Design**
+
+25. What REST API endpoints would you design?
+26. What would the URL creation request and response look like?
+27. How would you design the redirection API?
+28. How would you design the update, revoke and analytics APIs?
+29. What HTTP status codes would you use in different scenarios?
+30. How would you handle invalid URLs, duplicate aliases and expired URLs?
+
+## **5. Database Design**
+
+31. Which database would you choose — SQL or NoSQL — and why?
+32. What would your database schema look like?
+33. What would be the primary keys, foreign keys and constraints?
+34. How would you maintain uniqueness for short URLs?
+35. Which columns would you index and why?
+36. Would you store URL mappings and click analytics in the same database?
+
+## **6. High-Level Architecture (HLD)**
+
+37. Can you draw the complete high-level architecture?
+38. What are the major components and their responsibilities?
+39. Why would you separate the Link Service and Redirect Service?
+40. Where would you introduce a load balancer?
+41. Where would you introduce Redis and Kafka, and why?
+
+## **7. Data Flow & Communication Design**
+
+42. Explain the end-to-end flow of creating a short URL.
+43. Explain the end-to-end flow of redirecting a short URL.
+44. What happens during a cache hit and a cache miss?
+45. How would you handle URL updates and revocation?
+46. How would you capture and process click analytics?
+47. Which components communicate synchronously and asynchronously, and why?
+
+## **8. Detailed Component Design (Deep Dive)**
+
+48. How would you generate a unique short code?
+49. Why would you choose Base62 encoding?
+50. How would you determine the length of the short code?
+51. How would you handle short-code collisions?
+52. What happens when two users simultaneously request the same custom alias?
+53. How would you implement URL expiration?
+54. Why would you choose HTTP 302 instead of HTTP 301 redirection?
+55. How would you implement cache invalidation?
+
+## **9. Scalability & Performance Optimization**
+
+56. How would you horizontally scale the application?
+57. Which caching strategy would you use and why?
+58. How would you reduce the load on the primary database?
+59. When would you introduce database replication and sharding?
+60. Which column would you select as the shard key?
+61. How would you handle a viral URL receiving millions of requests?
+62. Where would you introduce a Content Delivery Network (CDN)?
+
+## **10. Consistency & Distributed Data Management**
+
+63. How does the CAP theorem apply to this system?
+64. How does the PACELC theorem apply to this system?
+65. Which operations require strong consistency and which can tolerate eventual consistency?
+66. How would you maintain consistency between Redis and PostgreSQL?
+67. How would you handle replication lag?
+68. How would you prevent expired or revoked URLs from being served from the cache?
+
+## **11. Security & Privacy**
+
+69. How would you implement authentication and authorization?
+70. How would you implement distributed rate limiting?
+71. How would you prevent malicious URLs and phishing attacks?
+72. How would you prevent SQL injection and unauthorized URL modification?
+73. How would you protect user data collected through click analytics?
+
+## **12. Reliability & Fault Tolerance**
+
+74. What happens if an application server goes down?
+75. What happens if Redis goes down?
+76. What happens if the primary database goes down?
+77. What happens if Kafka or an analytics worker goes down?
+78. How would you handle duplicate requests and ensure idempotency?
+79. How would you implement retries, fallbacks and circuit breakers?
+80. How would you eliminate single points of failure?
+81. How would you implement backups and disaster recovery?
+
+## **13. Observability & Monitoring**
+
+82. What metrics would you monitor?
+83. How would you implement centralized logging?
+84. How would you implement distributed tracing?
+85. How would you monitor cache hit rate, database performance and Kafka consumer lag?
+86. How would you detect and investigate an increase in redirect latency?
+
+## **14. Infrastructure & Deployment**
+
+87. What technology stack would you choose and why?
+88. How would you deploy the application in production?
+89. How would you implement containerization and orchestration?
+90. How would you configure automatic scaling?
+91. When would you move from single-region to multi-region deployment?
+
+## **15. Trade-offs & Cost Optimization**
+
+92. Why would you choose PostgreSQL over NoSQL?
+93. Why would you choose random Base62 codes over sequential IDs?
+94. Why would you choose asynchronous analytics over synchronous analytics?
+95. Would you start with a monolithic or microservices architecture?
+96. How would you balance consistency, availability, latency and infrastructure cost?
+
+## **16. Bottlenecks & Future Improvements**
+
+97. What are the potential bottlenecks in your architecture?
+98. How would you redesign the system if traffic increased by 100 times?
+99. How would you optimize infrastructure and storage costs?
+100. What future improvements would you introduce?
+
+# **Recommended Interview Sequence**
+
+You do not need to answer all 100 questions individually in an actual interview. They represent the complete preparation checklist based on your 16-section HLD notes. Some questions are additional follow-ups derived from the design decisions in those notes.
+
+For a **45–60 minute HLD interview**, I would prioritize the following sequence:
+
+01
+
+Problem Understanding & Scope
+
+2 min
+
+02
+
+Functional & Non-Functional Requirements
+
+4 min
+
+03
+
+Back-of-the-Envelope Estimation
+
+4 min
+
+04
+
+API Design
+
+3 min
+
+05
+
+Database Design
+
+4 min
+
+06
+
+High-Level Architecture
+
+7 min
+
+07
+
+End-to-End Data Flow
+
+5 min
+
+08
+
+Short-Code Generation & Deep Dive
+
+5 min
+
+09
+
+Scalability & Performance
+
+4 min
+
+10
+
+Distributed Data Consistency
+
+3 min
+
+11
+
+Security & Privacy
+
+2 min
+
+12
+
+Reliability & Fault Tolerance
+
+3 min
+
+13
+
+Observability & Monitoring
+
+1 min
+
+14
+
+Infrastructure & Deployment
+
+1 min
+
+15
+
+Trade-offs & Cost Optimization
+
+1 min
+
+16
+
+Bottlenecks & Future Improvements
+
+1 min
+
+**Total estimated duration**
+
+**50 minutes**
+
+## **Most Important Interview Deep Dives**
+
+1\.
+
+Short-code generation using Base62
+
+2\.
+
+Collision handling and concurrent alias creation
+
+3\.
+
+SQL vs NoSQL database selection
+
+4\.
+
+HTTP 301 vs HTTP 302 redirection
+
+5\.
+
+Redis caching and cache invalidation
+
+6\.
+
+End-to-end URL creation and redirection flows
+
+7\.
+
+Kafka-based asynchronous analytics
+
+8\.
+
+Database replication and sharding
+
+9\.
+
+Strong vs eventual consistency
+
+10\.
+
+Hot keys, viral URLs and failure handling
+
+**Interview rule:** For every major architectural decision, be prepared to explain five things:
+
+- **What** are you using?
+- **Why** are you using it?
+- **How** will you implement it?
+- **What if** it fails?
+- **What are the trade-offs** and alternatives?
+
+This approach demonstrates system design understanding rather than simply memorizing an architecture diagram.
 ## **1. Problem Understanding & Scope**
 
 Design a scalable URL shortening service that converts long URLs into unique short URLs and redirects users to the original destination.
