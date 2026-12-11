@@ -1,164 +1,499 @@
 # **Design URL Shortener (TinyURL) – HLD Interview Notes**
-# **URL Shortener – HLD Interview Questions (Sequential Order)**
+# **URL Shortener – HLD Interview Structure**
 
-If I were interviewing you for a **High-Level System Design (HLD)** round and asked you to design a URL shortener like TinyURL or Bitly, this is the sequence in which I would expect you to explain your solution.
+In a system design interview, the discussion can be divided into three categories:
 
-I have organized the questions according to your uploaded notes, starting with requirement gathering and gradually moving toward production-level architecture. You should be able to explain the design independently, without waiting for the interviewer to ask every question.
+| Part       | Responsibility          | Description                                                      |
+| ---------- | ----------------------- | ---------------------------------------------------------------- |
+| **Part A** | Interviewer provides    | Problem statement, initial requirements and constraints          |
+| **Part B** | You ask the interviewer | Requirement gathering, scope clarification and scale             |
+| **Part C** | You answer and design   | Estimation, APIs, database, architecture, scaling and trade-offs |
 
-## **1. Problem Understanding & Scope**
+# **Part A — What the Interviewer Will Provide**
 
-1. What is a URL shortener?
-2. What problem does a URL shortener solve?
-3. Can you explain its functionality with an example?
-4. What is the scope of the system we are designing?
+## **A1. Problem Statement**
 
-## **2. Requirement Gathering**
+> Design a highly scalable URL shortening service like TinyURL or Bitly that converts long URLs into short URLs and redirects users to their original destinations.
+
+## **A2. Information the Interviewer May Provide**
+
+| Information             | Example                               |
+| ----------------------- | ------------------------------------- |
+| System to design        | URL Shortener                         |
+| Core functionality      | Shorten and redirect URLs             |
+| Expected scale          | 1 million daily active users          |
+| Daily write requests    | 100,000 URLs                          |
+| Daily read requests     | 10 million redirects                  |
+| Availability target     | 99.9%                                 |
+| Latency target          | p99 within 100 ms                     |
+| Data retention          | 1 year                                |
+| Additional requirements | Custom aliases, analytics, expiration |
+| Geographical coverage   | Regional or global                    |
+
+**Important:** The interviewer may only provide the problem statement. You are expected to identify missing requirements, ask relevant questions and make reasonable assumptions where necessary.
+
+# **Part B — Questions You Will Ask the Interviewer**
+
+Requirement gathering should ideally take **3–5 minutes**. Ask only questions whose answers significantly influence your architecture.
+
+## **B1. Functional Requirements**
+
+| No. | Question to ask the interviewer                                            | Purpose                              |
+| --- | -------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | Apart from URL creation and redirection, should we support custom aliases? | Short-code generation and uniqueness |
+| 2   | Should URLs support expiration, modification and deletion?                 | URL lifecycle and cache invalidation |
+| 3   | Do we need to track click analytics?                                       | Asynchronous processing              |
+| 4   | Do users need authentication, or can anonymous users create short URLs?    | Authentication and authorization     |
+
+## **B2. Non-Functional Requirements**
+
+| No. | Question to ask the interviewer                               | Purpose                         |
+| --- | ------------------------------------------------------------- | ------------------------------- |
+| 5   | How many new URLs and redirect requests are expected per day? | Traffic and capacity estimation |
+| 6   | What are the expected availability and latency targets?       | Performance and reliability     |
+| 7   | How long should we retain URL mappings?                       | Storage estimation              |
+| 8   | Are we designing for a single region or a global audience?    | Infrastructure and deployment   |
+
+## **B3. Confirm Requirements and Scope**
+
+Based on the interviewer's answers, summarize the agreed requirements before proceeding.
 
 ### **Functional requirements**
 
-5. What are the core functional requirements?
-6. Should the system support custom aliases?
-7. Should short URLs support expiration?
-8. Can users update or revoke their short URLs?
-9. Should the system track click analytics?
+- Create unique short URLs.
+- Redirect users to original URLs.
+- Support custom aliases.
+- Support expiration, modification and revocation.
+- Track basic click analytics.
 
 ### **Non-functional requirements**
 
-10. What are the non-functional requirements?
-11. What availability and latency targets should we maintain?
-12. Is the system read-heavy or write-heavy?
-13. Where do we require strong consistency versus eventual consistency?
-14. What features are out of scope?
+- High availability: 99.9%.
+- Low latency: p99 within 100 ms.
+- Horizontal scalability.
+- Data durability.
+- Strong consistency for short-code uniqueness.
+- Eventual consistency for analytics.
 
-## **3. Back-of-the-Envelope Estimation**
+### **Out of scope**
 
-15. What assumptions would you make about traffic and users?
-16. How many read and write requests will the system receive daily?
-17. What is the read-to-write ratio?
-18. What are the average and peak queries per second (QPS)?
-19. How much storage is required per URL record?
-20. How much storage is required for one year?
-21. How much additional storage is required for replication?
-22. What is the estimated network bandwidth requirement?
-23. How much cache memory is required?
-24. How many application servers are required to handle peak traffic?
+- Custom domains.
+- Advanced analytics.
+- Bulk URL generation.
 
-## **4. API Design**
+These are example requirements; finalize them based on the interviewer's response.
 
-25. What REST API endpoints would you design?
-26. What would the URL creation request and response look like?
-27. How would you design the redirection API?
-28. How would you design the update, revoke and analytics APIs?
-29. What HTTP status codes would you use in different scenarios?
-30. How would you handle invalid URLs, duplicate aliases and expired URLs?
+### **Time Allocation**
 
-## **5. Database Design**
+| Activity                             | Duration        |
+| ------------------------------------ | --------------- |
+| Functional requirement questions     | 1–2 minutes     |
+| Non-functional requirement questions | 1–2 minutes     |
+| Confirm requirements and scope       | 1 minute        |
+| **Total**                            | **3–5 minutes** |
 
-31. Which database would you choose — SQL or NoSQL — and why?
-32. What would your database schema look like?
-33. What would be the primary keys, foreign keys and constraints?
-34. How would you maintain uniqueness for short URLs?
-35. Which columns would you index and why?
-36. Would you store URL mappings and click analytics in the same database?
+**Interview tip:** Do not ask questions whose answers have already been provided in the problem statement. For unspecified implementation details, make reasonable assumptions, communicate them to the interviewer and proceed.
 
-## **6. High-Level Architecture (HLD)**
+# **Part C — Questions You Have to Answer**
 
-37. Can you draw the complete high-level architecture?
-38. What are the major components and their responsibilities?
-39. Why would you separate the Link Service and Redirect Service?
-40. Where would you introduce a load balancer?
-41. Where would you introduce Redis and Kafka, and why?
+These are the questions you should prepare to answer sequentially. Some should be addressed proactively, while others may come as follow-up questions from the interviewer.
 
-## **7. Data Flow & Communication Design**
+## **C1. Problem Understanding & Requirements**
 
-42. Explain the end-to-end flow of creating a short URL.
-43. Explain the end-to-end flow of redirecting a short URL.
-44. What happens during a cache hit and a cache miss?
-45. How would you handle URL updates and revocation?
-46. How would you capture and process click analytics?
-47. Which components communicate synchronously and asynchronously, and why?
+1. What is a URL shortener?
+2. What problem does it solve?
+3. Can you explain its functionality with an example?
+4. What is the final scope of the system?
+5. What are the agreed functional requirements?
+6. What are the agreed non-functional requirements?
+7. What features are out of scope?
+8. Is the system read-heavy or write-heavy, and what are its implications?
 
-## **8. Detailed Component Design (Deep Dive)**
+**Expected deliverable:** Finalized requirements and assumptions.
 
-48. How would you generate a unique short code?
-49. Why would you choose Base62 encoding?
-50. How would you determine the length of the short code?
-51. How would you handle short-code collisions?
-52. What happens when two users simultaneously request the same custom alias?
-53. How would you implement URL expiration?
-54. Why would you choose HTTP 302 instead of HTTP 301 redirection?
-55. How would you implement cache invalidation?
+## **C2. Back-of-the-Envelope Estimation**
 
-## **9. Scalability & Performance Optimization**
+1. What traffic assumptions are you making?
+2. How many daily read requests will the system receive?
+3. How many daily write requests will the system receive?
+4. What is the read-to-write ratio?
+5. What is the average read and write QPS?
+6. What is the peak QPS?
+7. How much storage is required per URL record?
+8. How much storage is required annually?
+9. How much additional storage is required for replication?
+10. What is the estimated network bandwidth?
+11. How much Redis cache memory is required?
+12. How many application servers are required?
 
-56. How would you horizontally scale the application?
-57. Which caching strategy would you use and why?
-58. How would you reduce the load on the primary database?
-59. When would you introduce database replication and sharding?
-60. Which column would you select as the shard key?
-61. How would you handle a viral URL receiving millions of requests?
-62. Where would you introduce a Content Delivery Network (CDN)?
+**Expected deliverable:** Capacity estimation table.
 
-## **10. Consistency & Distributed Data Management**
+## **C3. API Design**
 
-63. How does the CAP theorem apply to this system?
-64. How does the PACELC theorem apply to this system?
-65. Which operations require strong consistency and which can tolerate eventual consistency?
-66. How would you maintain consistency between Redis and PostgreSQL?
-67. How would you handle replication lag?
-68. How would you prevent expired or revoked URLs from being served from the cache?
+1. What REST API endpoints are required?
+2. How would you design the URL creation API?
+3. What would the request and response payloads look like?
+4. How would you design the redirection API?
+5. How would you design the URL update API?
+6. How would you design the URL deletion and revocation API?
+7. How would you design the analytics API?
+8. What HTTP methods and status codes would you use?
+9. How would you handle invalid URLs, duplicate aliases and expired URLs?
+10. How would you handle duplicate API requests?
 
-## **11. Security & Privacy**
+**Expected deliverable:** API endpoints, request/response examples and status codes.
 
-69. How would you implement authentication and authorization?
-70. How would you implement distributed rate limiting?
-71. How would you prevent malicious URLs and phishing attacks?
-72. How would you prevent SQL injection and unauthorized URL modification?
-73. How would you protect user data collected through click analytics?
+## **C4. Database Design**
 
-## **12. Reliability & Fault Tolerance**
+1. Would you choose SQL or NoSQL?
+2. Why would you choose that particular database?
+3. What tables or collections are required?
+4. What would the database schema look like?
+5. What are the primary keys and foreign keys?
+6. What constraints are required?
+7. How would you guarantee short-code uniqueness?
+8. What are the relationships between entities?
+9. Which columns would you index and why?
+10. Would you store click analytics and URL mappings in the same database?
 
-74. What happens if an application server goes down?
-75. What happens if Redis goes down?
-76. What happens if the primary database goes down?
-77. What happens if Kafka or an analytics worker goes down?
-78. How would you handle duplicate requests and ensure idempotency?
-79. How would you implement retries, fallbacks and circuit breakers?
-80. How would you eliminate single points of failure?
-81. How would you implement backups and disaster recovery?
+**Expected deliverable:** Database schema and entity relationships.
 
-## **13. Observability & Monitoring**
+## **C5. High-Level Architecture**
 
-82. What metrics would you monitor?
-83. How would you implement centralized logging?
-84. How would you implement distributed tracing?
-85. How would you monitor cache hit rate, database performance and Kafka consumer lag?
-86. How would you detect and investigate an increase in redirect latency?
+1. Can you draw the high-level architecture?
+2. What are the major components of the system?
+3. What is the responsibility of each component?
+4. Why do we need a load balancer?
+5. Why would you separate Link Service and Redirect Service?
+6. Where would you introduce Redis?
+7. Where would you introduce Kafka?
+8. Why do we need an Analytics Worker?
+9. Why would we maintain a separate Analytics Database?
+10. How do the different components communicate?
 
-## **14. Infrastructure & Deployment**
+**Expected deliverable:** High-level architecture diagram.
 
-87. What technology stack would you choose and why?
-88. How would you deploy the application in production?
-89. How would you implement containerization and orchestration?
-90. How would you configure automatic scaling?
-91. When would you move from single-region to multi-region deployment?
+\#chatgpt-mermaid-\_r_2dl\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_2dl\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_2dl\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_2dl\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_2dl\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_2dl\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_2dl\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_2dl\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_2dl\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_2dl\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_2dl\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_2dl\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_2dl\_ p{margin:0;}#chatgpt-mermaid-\_r_2dl\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_2dl\_ .label text,#chatgpt-mermaid-\_r_2dl\_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ .node rect,#chatgpt-mermaid-\_r_2dl\_ .node circle,#chatgpt-mermaid-\_r_2dl\_ .node ellipse,#chatgpt-mermaid-\_r_2dl\_ .node polygon,#chatgpt-mermaid-\_r_2dl\_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .rough-node .label text,#chatgpt-mermaid-\_r_2dl\_ .node .label text,#chatgpt-mermaid-\_r_2dl\_ .image-shape .label,#chatgpt-mermaid-\_r_2dl\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_2dl\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .rough-node .label,#chatgpt-mermaid-\_r_2dl\_ .node .label,#chatgpt-mermaid-\_r_2dl\_ .image-shape .label,#chatgpt-mermaid-\_r_2dl\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_2dl\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_2dl\_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_2dl\_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_2dl\_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-\_r_2dl\_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_2dl\_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_2dl\_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_2dl\_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-\_r_2dl\_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_2dl\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_2dl\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_2dl\_ .icon-shape,#chatgpt-mermaid-\_r_2dl\_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_2dl\_ .icon-shape p,#chatgpt-mermaid-\_r_2dl\_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-\_r_2dl\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_2dl\_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_2dl\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_2dl\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_2dl\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_2dl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_2dl\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_2dl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_2dl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_2dl\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_2dl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_2dl\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_2dl\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_2dl\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_2dl\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_2dl\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .node rect,#chatgpt-mermaid-\_r_2dl\_ .node circle,#chatgpt-mermaid-\_r_2dl\_ .node ellipse,#chatgpt-mermaid-\_r_2dl\_ .node polygon,#chatgpt-mermaid-\_r_2dl\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_2dl\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_2dl\_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_2dl\_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_2dl\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_2dl\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}ClientLoad BalancerLink ServiceRedirect ServicePostgreSQL PrimaryRedisRead ReplicaKafkaAnalytics WorkerAnalytics DBInvalidate CacheLookupCache MissReplicationEligible ReadsAsync Click Event
 
-## **15. Trade-offs & Cost Optimization**
+## **C6. Data Flow & Communication Design**
 
-92. Why would you choose PostgreSQL over NoSQL?
-93. Why would you choose random Base62 codes over sequential IDs?
-94. Why would you choose asynchronous analytics over synchronous analytics?
-95. Would you start with a monolithic or microservices architecture?
-96. How would you balance consistency, availability, latency and infrastructure cost?
+1. What happens when a user creates a short URL?
+2. What happens when a user opens a short URL?
+3. What happens during a cache hit?
+4. What happens during a cache miss?
+5. What happens when a user updates a short URL?
+6. What happens when a user deletes a short URL?
+7. What happens when a URL expires?
+8. How are click events generated and processed?
+9. Which operations are synchronous?
+10. Which operations are asynchronous?
+11. Why did you choose synchronous or asynchronous communication for each operation?
 
-## **16. Bottlenecks & Future Improvements**
+**Expected deliverable:** End-to-end request flows and sequence diagrams.
 
-97. What are the potential bottlenecks in your architecture?
-98. How would you redesign the system if traffic increased by 100 times?
-99. How would you optimize infrastructure and storage costs?
-100. What future improvements would you introduce?
+## **C7. Detailed Component Design — Core Deep Dive**
 
+This is one of the most important sections specifically for the URL shortener interview.
 
+### **Short-code generation**
+
+1. How would you generate a unique short code?
+2. What are the different short-code generation approaches?
+3. Why would you choose Base62?
+4. How would you determine the length of the short code?
+5. How many unique combinations can be generated?
+6. How would you handle collisions?
+7. Why would you choose random codes instead of sequential IDs?
+8. What happens when two users request the same custom alias simultaneously?
+
+### **URL management and redirection**
+
+9. How would you implement URL expiration?
+10. How would you implement URL revocation?
+11. How would you implement custom aliases?
+12. What is the difference between HTTP 301 and HTTP 302?
+13. Which redirect status would you choose and why?
+
+### **Caching and analytics**
+
+14. How would you implement cache invalidation?
+15. How would you process click analytics asynchronously?
+16. How would you prevent duplicate analytics events from being counted?
+
+**Expected deliverable:** Core algorithms, business logic and concurrency handling.
+
+## **C8. Scalability & Performance Optimization**
+
+1. How would you horizontally scale the application?
+2. When would you prefer vertical scaling?
+3. Which load balancing algorithm would you choose?
+4. Which caching strategy would you use?
+5. Which cache eviction policy would you choose?
+6. How would you determine the cache TTL?
+7. How would you reduce database read traffic?
+8. How would you implement database replication?
+9. When would you introduce database sharding?
+10. What would be the shard key?
+11. How would you handle viral URLs and hot keys?
+12. How would you prevent cache stampedes?
+13. Where would you introduce a CDN?
+
+**Expected deliverable:** Scalable architecture with performance optimizations.
+
+## **C9. Consistency & Distributed Data Management**
+
+1. How does the CAP theorem apply to this system?
+2. How does the PACELC theorem apply to this system?
+3. Which operations require strong consistency?
+4. Which operations can tolerate eventual consistency?
+5. How would you maintain consistency between Redis and PostgreSQL?
+6. How would you handle database replication lag?
+7. How would you handle concurrent URL creation?
+8. How would you prevent stale or revoked URLs from being served?
+9. How would you handle network partitions?
+
+**Expected deliverable:** Consistency guarantees for individual system operations.
+
+## **C10. Security & Privacy**
+
+1. How would you implement authentication?
+2. How would you implement authorization?
+3. How would you implement distributed rate limiting?
+4. How would you prevent malicious URL creation?
+5. How would you prevent phishing and spam?
+6. How would you validate URLs?
+7. How would you prevent SQL injection?
+8. How would you prevent unauthorized URL updates and deletion?
+9. How would you protect user information and analytics data?
+
+**Expected deliverable:** Security architecture and abuse-prevention mechanisms.
+
+## **C11. Reliability & Fault Tolerance**
+
+1. What happens if an application server crashes?
+2. What happens if the load balancer fails?
+3. What happens if Redis goes down?
+4. What happens if the primary database goes down?
+5. What happens if a database replica goes down?
+6. What happens if Kafka goes down?
+7. What happens if an Analytics Worker crashes?
+8. How would you implement retries and exponential backoff?
+9. How would you implement circuit breakers and fallbacks?
+10. How would you ensure idempotency?
+11. How would you eliminate single points of failure?
+12. How would you implement backups and disaster recovery?
+
+**Expected deliverable:** Failure scenarios and corresponding recovery strategies.
+
+## **C12. Observability & Monitoring**
+
+1. What system metrics would you monitor?
+2. How would you implement centralized logging?
+3. How would you implement distributed tracing?
+4. How would you monitor API latency and error rates?
+5. How would you monitor Redis cache hit rates?
+6. How would you monitor database performance?
+7. How would you monitor Kafka consumer lag?
+8. How would you configure alerts?
+9. How would you investigate an unexpected increase in redirect latency?
+
+**Expected deliverable:** Monitoring, logging, tracing and alerting strategy.
+
+## **C13. Infrastructure & Deployment**
+
+1. What technology stack would you choose and why?
+2. How would you deploy the application?
+3. How would you use Docker?
+4. Would you introduce Kubernetes?
+5. How would you implement a CI/CD pipeline?
+6. How would you configure automatic scaling?
+7. Would you use single-region or multi-region deployment?
+8. How would you handle deployment failures and rollbacks?
+
+**Expected deliverable:** Production deployment architecture.
+
+## **C14. Trade-offs & Cost Optimization**
+
+1. SQL vs NoSQL — which would you choose and why?
+2. Random Base62 codes vs sequential IDs — what are the trade-offs?
+3. HTTP 301 vs HTTP 302 — what are the trade-offs?
+4. Monolith vs microservices — which would you start with?
+5. Synchronous vs asynchronous processing — where would you use each?
+6. Strong vs eventual consistency — how would you decide?
+7. Replication vs sharding — when would you introduce each?
+8. How would you balance availability, latency, consistency and cost?
+9. How would you avoid overengineering the system?
+
+**Expected deliverable:** Justification of architectural decisions and their alternatives.
+
+## **C15. Bottlenecks & Future Improvements**
+
+1. What are the potential bottlenecks in your architecture?
+2. What happens if traffic increases by 10 times?
+3. What happens if traffic increases by 100 times?
+4. How would you handle increasing database storage?
+5. How would you handle extremely popular short URLs?
+6. How would you optimize infrastructure costs?
+7. What future improvements would you introduce?
+8. How would you evolve the system from a small application to a globally distributed service?
+
+**Expected deliverable:** Architecture evolution and future scaling strategy.
+
+# **Complete Interview Flow — 60 Minutes**
+
+A
+
+Interviewer provides problem statement
+
+1 min
+
+B
+
+You ask clarifying questions
+
+5 min
+
+C1
+
+Finalize requirements and assumptions
+
+2 min
+
+C2
+
+Back-of-the-envelope estimation
+
+4 min
+
+C3
+
+API design
+
+4 min
+
+C4
+
+Database design
+
+4 min
+
+C5
+
+High-level architecture
+
+6 min
+
+C6
+
+End-to-end data flow
+
+5 min
+
+C7
+
+Detailed component design
+
+8 min
+
+C8
+
+Scalability and performance
+
+5 min
+
+C9
+
+Consistency and distributed data
+
+3 min
+
+C10
+
+Security and privacy
+
+2 min
+
+C11
+
+Reliability and fault tolerance
+
+4 min
+
+C12
+
+Observability and monitoring
+
+2 min
+
+C13
+
+Infrastructure and deployment
+
+1 min
+
+C14
+
+Trade-offs and cost optimization
+
+2 min
+
+C15
+
+Bottlenecks and future improvements
+
+2 min
+
+**Total duration**
+
+**60 minutes**
+
+The timings are suggested practice allocations, not fixed interview rules. The interviewer may spend most of the interview on a particular deep dive.
+
+# **Final Interview Preparation Framework**
+
+The same framework can be reused for almost any HLD problem, including WhatsApp, YouTube, Instagram, Uber, notification systems and distributed caching systems.
+
+```
+SYSTEM DESIGN INTERVIEW
+│
+├── PART A: Interviewer Provides
+│   ├── Problem Statement
+│   ├── Initial Requirements
+│   └── Constraints (if provided)
+│
+├── PART B: You Ask (3–5 Minutes)
+│   ├── Functional Requirements (4 Questions)
+│   ├── Non-Functional Requirements (4 Questions)
+│   └── Confirm Requirements and Scope
+│
+└── PART C: You Answer & Design
+    │
+    ├── 01. Problem Understanding & Requirements
+    ├── 02. Back-of-the-Envelope Estimation
+    ├── 03. API Design
+    ├── 04. Database Design
+    ├── 05. High-Level Architecture
+    ├── 06. Data Flow & Communication
+    ├── 07. Detailed Component Design
+    ├── 08. Scalability & Performance
+    ├── 09. Consistency & Distributed Data
+    ├── 10. Security & Privacy
+    ├── 11. Reliability & Fault Tolerance
+    ├── 12. Observability & Monitoring
+    ├── 13. Infrastructure & Deployment
+    ├── 14. Trade-offs & Cost Optimization
+    └── 15. Bottlenecks & Future Improvements
+```
+
+## **Remember During the Interview**
+
+| Question          | Your responsibility                                |
+| ----------------- | -------------------------------------------------- |
+| **What?**         | Explain the component or technology you are using. |
+| **Why?**          | Justify your architectural decision.               |
+| **How?**          | Explain the implementation approach.               |
+| **What if?**      | Explain failure scenarios and recovery mechanisms. |
+| **Alternatives?** | Discuss alternative approaches and trade-offs.     |
 
 
 ## **Most Important Interview Deep Dives**
